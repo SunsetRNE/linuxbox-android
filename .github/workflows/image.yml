@@ -1,0 +1,43 @@
+name: image
+
+on:
+  push:
+    tags: ["image-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build rootfs (arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: sudo bash image/build.sh
+
+      - name: Sign manifest
+        if: ${{ secrets.MINISIGN_SECRET_KEY != '' }}
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          sudo apt-get install -y -qq minisign
+          umask 077
+          printf '%s' "$MINISIGN_SECRET_KEY" > /tmp/minisign.key
+          minisign -Sm image/out/manifest.json -s /tmp/minisign.key
+          rm -f /tmp/minisign.key
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME:-image-dev}"
+          gh release create "$TAG" \
+            image/out/*.tar.zst \
+            image/out/manifest.json \
+            ${MINISIGN_PUB:+"$MINISIGN_PUB"} \
+            --title "$TAG" \
+            --notes "Rootfs image built from $GITHUB_SHA"

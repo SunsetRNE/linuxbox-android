@@ -1,0 +1,48 @@
+# Guest packages for the Ubuntu 24.04 image.
+# Keep this list minimal: every package costs download time and image size.
+
+# Desktop
+lxqt-core
+openbox
+xterm
+x11-utils
+xvfb
+x11vnc
+dbus-x11
+xdg-utils
+
+# Input method (Chinese)
+fcitx5
+fcitx5-chinese-addons
+fonts-noto-cjk
+
+# Audio
+pulseaudio-utils
+
+# Developer toolchain (dsh/mcode are installed by the user, their prerequisites are not)
+build-essential
+git
+curl
+wget
+jq
+less
+nano
+vim-tiny
+tar
+zstd
+xz-utils
+unzip
+zip
+ca-certificates
+locales
+tzdata
+procps
+python3
+python3-venv
+python3-pip
+pkg-config
+libssl-dev
+
+# Software OpenGL for the VNC display backend
+libgl1-mesa-dri
+mesa-utils

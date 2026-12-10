@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Builds the full rootfs image published as a GitHub Release asset.
+# Runs on an arm64 runner (ubuntu-24.04-arm) as root-capable user (sudo).
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/.." && pwd)"
+# shellcheck source=versions.env
+source "$HERE/versions.env"
+OUT="$ROOT/image/out"
+ROOTFS="$OUT/rootfs"
+STAGE="$OUT/stage"
+ARCH=arm64
+
+rm -rf "$ROOTFS" "$STAGE"
+mkdir -p "$OUT" "$STAGE"
+
+echo "==> packages"
+sudo apt-get update -qq
+sudo apt-get install -y -qq mmdebstrap zstd curl ca-certificates xz-utils
+
+echo "==> debootstrap $UBUNTU_SUITE ($ARCH)"
+INCLUDE="$(grep -v '^#' "$HERE/packages.txt" | grep -v '^$' | paste -sd, -)"
+sudo mmdebstrap \
+  --variant=apt \
+  --arch="$ARCH" \
+  --include="$INCLUDE" \
+  "$UBUNTU_SUITE" "$ROOTFS" "$UBUNTU_MIRROR"
+
+echo "==> base configuration"
+sudo tee "$ROOTFS/etc/hostname" >/dev/null <<<'linuxbox'
+sudo tee "$ROOTFS/etc/hosts" >/dev/null <<'EOF'
+127.0.0.1 localhost linuxbox
+::1 localhost
+EOF
+sudo tee "$ROOTFS/etc/resolv.conf" >/dev/null <<'EOF'
+nameserver 1.1.1.1
+nameserver 8.8.8.8
+EOF
+sudo ln -sf /usr/share/zoneinfo/Asia/Shanghai "$ROOTFS/etc/localtime"
+
+echo "==> locales"
+sudo tee "$ROOTFS/etc/locale.gen" >/dev/null <<'EOF'
+en_US.UTF-8 UTF-8
+zh_CN.UTF-8 UTF-8
+EOF
+sudo chroot "$ROOTFS" locale-gen
+
+echo "==> Node $NODE_VERSION"
+NODE_TARBALL="node-v${NODE_VERSION}-linux-arm64.tar.xz"
+curl -fsSL -o "$STAGE/$NODE_TARBALL" \
+  "https://nodejs.org/dist/v${NODE_VERSION}/${NODE_TARBALL}"
+sudo tar -xJf "$STAGE/$NODE_TARBALL" -C "$ROOTFS/opt"
+sudo mv "$ROOTFS/opt/node-v${NODE_VERSION}-linux-arm64" "$ROOTFS/opt/node"
+sudo ln -sf /opt/node/bin/node /usr/local/bin/node 2>/dev/null || sudo chroot "$ROOTFS" ln -sf /opt/node/bin/node /usr/local/bin/node
+sudo chroot "$ROOTFS" ln -sf /opt/node/bin/npm /usr/local/bin/npm
+sudo chroot "$ROOTFS" ln -sf /opt/node/bin/npx /usr/local/bin/npx
+sudo chroot "$ROOTFS" /opt/node/bin/npm install -g "npm@${NPM_VERSION}"
+
+echo "==> Python $PYTHON_VERSION via uv"
+sudo chroot "$ROOTFS" /bin/bash -lc "
+  curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh &&
+  uv python install ${PYTHON_VERSION} &&
+  uv python install --default ${PYTHON_VERSION}
+"
+
+echo "==> guest defaults"
+sudo chroot "$ROOTFS" /bin/bash -lc '
+  mkdir -p /root/.config
+  printf "export LANG=C.UTF-8\nexport XDG_RUNTIME_DIR=/tmp/runtime-root\n" > /root/.bashrc
+  chmod 700 /root
+'
+
+echo "==> cleanup"
+sudo chroot "$ROOTFS" /bin/bash -lc 'apt-get clean; rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /root/.npm/_cacache /root/.cache'
+sudo rm -rf "$ROOTFS/run/*" "$ROOTFS/tmp/*" 2>/dev/null || true
+
+VERSION="$(date -u +%Y.%m.%d)-r${IMAGE_REVISION}"
+NAME="${IMAGE_NAME}-${VERSION}.tar.zst"
+echo "==> packing $NAME"
+sudo tar -C "$ROOTFS" -cf - . | zstd -19 -T0 -o "$OUT/$NAME"
+SHA="$(sha256sum "$OUT/$NAME" | cut -d' ' -f1)"
+SIZE="$(stat -c%s "$OUT/$NAME")"
+
+cat > "$OUT/manifest.json" <<EOF
+{
+  "version": "${VERSION}",
+  "url": "https://github.com/SunsetRNE/linuxbox-android/releases/download/image-${VERSION}/${NAME}",
+  "sha256": "${SHA}",
+  "size": ${SIZE}
+}
+EOF
+
+echo "$SHA  $NAME"
+echo "image built: $OUT/$NAME"

@@ -1,0 +1,48 @@
+name: nightly version tracking
+
+on:
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve upstream versions
+        id: versions
+        run: |
+          set -euo pipefail
+          NODE="$(curl -fsSL https://nodejs.org/dist/index.json | jq -r '[.[] | select(.lts)] | .[0].version | ltrimstr("v")')"
+          NPM="$(curl -fsSL https://registry.npmjs.org/npm/latest | jq -r .version)"
+          PYTHON="$(curl -fsSL https://api.github.com/repos/python/cpython/tags | jq -r '[.[].name | select(test("^v3\\.[0-9]+\\.[0-9]+$"))][0] | ltrimstr("v")')"
+          echo "node=$NODE" >> "$GITHUB_OUTPUT"
+          echo "npm=$NPM" >> "$GITHUB_OUTPUT"
+          echo "python=$PYTHON" >> "$GITHUB_OUTPUT"
+
+      - name: Update versions.env
+        run: |
+          set -euo pipefail
+          sed -i "s/^NODE_VERSION=.*/NODE_VERSION=${{ steps.versions.outputs.node }}/" image/versions.env
+          sed -i "s/^NPM_VERSION=.*/NPM_VERSION=${{ steps.versions.outputs.npm }}/" image/versions.env
+          MAJOR_MINOR="$(echo "${{ steps.versions.outputs.python }}" | cut -d. -f1,2)"
+          sed -i "s/^PYTHON_VERSION=.*/PYTHON_VERSION=$MAJOR_MINOR/" image/versions.env
+
+      - uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: "chore(image): bump toolchain versions"
+          title: "chore(image): bump toolchain versions"
+          body: |
+            Automated version check.
+
+            - Node ${{ steps.versions.outputs.node }}
+            - npm ${{ steps.versions.outputs.npm }}
+            - Python ${{ steps.versions.outputs.python }}
+          branch: chore/version-bump
+          delete-branch: true

@@ -1,0 +1,50 @@
+name: apk
+
+on:
+  push:
+    tags: ["app-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Fetch native binaries
+        run: bash scripts/fetch-native.sh
+
+      - name: Build
+        env:
+          LINUXBOX_KEYSTORE: ${{ secrets.KEYSTORE_PATH }}
+          LINUXBOX_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          LINUXBOX_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          LINUXBOX_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linuxbox-apk
+          path: app/build/outputs/apk/release/*.apk
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${GITHUB_REF_NAME}" \
+            app/build/outputs/apk/release/*.apk --clobber || \
+          gh release create "${GITHUB_REF_NAME}" \
+            app/build/outputs/apk/release/*.apk --title "${GITHUB_REF_NAME}" --notes "APK build"
