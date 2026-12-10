@@ -17,27 +17,33 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build image
-        run: sudo bash image/build.sh
+        env:
+          IMAGE_TAG: ${{ github.ref_name }}
+        run: sudo -E bash image/build.sh
 
       - name: Sign manifest
-        if: ${{ secrets.MINISIGN_SECRET_KEY != '' }}
+        # secrets cannot be referenced from `if:`; guard inside the script instead.
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
         run: |
+          set -euo pipefail
+          if [ -z "${MINISIGN_SECRET_KEY:-}" ]; then
+            echo "MINISIGN_SECRET_KEY not configured; publishing unsigned manifest"
+            exit 0
+          fi
           sudo apt-get install -y -qq minisign
           umask 077
           printf '%s' "$MINISIGN_SECRET_KEY" > /tmp/minisign.key
           minisign -Sm image/out/manifest.json -s /tmp/minisign.key
           rm -f /tmp/minisign.key
+          ls -l image/out
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           TAG="${GITHUB_REF_NAME:-image-dev}"
-          gh release create "$TAG" \
-            image/out/*.tar.zst \
-            image/out/manifest.json \
-            ${MINISIGN_PUB:+"$MINISIGN_PUB"} \
+          gh release create "$TAG" image/out/*.tar.zst image/out/manifest.json \
             --title "$TAG" \
             --notes "Rootfs image built from $GITHUB_SHA"

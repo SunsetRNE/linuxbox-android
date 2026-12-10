@@ -77,6 +77,7 @@ sudo rm -rf "$ROOTFS/run/*" "$ROOTFS/tmp/*" 2>/dev/null || true
 
 VERSION="$(date -u +%Y.%m.%d)-r${IMAGE_REVISION}"
 NAME="${IMAGE_NAME}-${VERSION}.tar.zst"
+TAG="${IMAGE_TAG:-image-${VERSION}}"
 echo "==> packing $NAME"
 sudo tar -C "$ROOTFS" -cf - . | zstd -19 -T0 -o "$OUT/$NAME"
 SHA="$(sha256sum "$OUT/$NAME" | cut -d' ' -f1)"
@@ -85,11 +86,11 @@ SIZE="$(stat -c%s "$OUT/$NAME")"
 cat > "$OUT/manifest.json" <<EOF
 {
   "version": "${VERSION}",
-  "url": "https://github.com/SunsetRNE/linuxbox-android/releases/download/image-${VERSION}/${NAME}",
+  "url": "https://github.com/SunsetRNE/linuxbox-android/releases/download/${TAG}/${NAME}",
   "sha256": "${SHA}",
   "size": ${SIZE}
 }
 EOF
 
 echo "$SHA  $NAME"
-echo "image built: $OUT/$NAME"
+echo "image built: $OUT/$NAME (tag: $TAG)"
