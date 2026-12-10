@@ -32,3 +32,13 @@ No GPL code is compiled into the app's own dex or native libraries.
 
 "Ubuntu" is a trademark of Canonical Ltd. This project redistributes an unmodified
 Ubuntu base userspace and is not affiliated with or endorsed by Canonical.
+
+## Binary name patch (proot)
+
+`proot` declares `libtalloc.so.2` in its `DT_NEEDED` list. Android packaging only
+accepts native libraries whose filename ends in `.so`, and the native library
+directory is the only executable location available to apps targeting API 29+.
+
+`scripts/fetch-native.sh` therefore rewrites that single `.dynstr` entry in place to
+`libtalloc.so` (same length, NUL padded). The patch changes no code, only a library
+name, is reproducible from a clean checkout, and is applied by the same script in CI.

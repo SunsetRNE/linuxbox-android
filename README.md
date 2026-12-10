@@ -10,8 +10,8 @@ No root. No Termux dependency. One app.
 
 | Milestone | Scope | State |
 |---|---|---|
-| M0 | Image build pipeline on GitHub Actions (arm64 rootfs + signed Release) | skeleton |
-| M1 | App: proot exec, image download/verify/extract, terminal | skeleton |
+| M0 | Image build pipeline on GitHub Actions (arm64 rootfs + signed Release) | done (skeleton) |
+| M1 | App: proot exec, image download/verify/extract, terminal | done (skeleton) |
 | M2 | Desktop: Xvfb + LXQt + x11vnc + WebView(noVNC), fcitx5, PulseAudio | planned |
 | M3 | Updater: dual-slot, rollback, multi-source download, Node/Python hot upgrade | planned |
 | M4 | Optional hardware-accelerated display backend (separate APK, GPL-3.0) | planned |

@@ -39,12 +39,13 @@ object ProotLauncher {
         addAll(guestCommand)
     }
 
-    fun environment(paths: SandboxPaths): Map<String, String> = mapOf(
+    fun environment(context: Context, paths: SandboxPaths): Map<String, String> = mapOf(
         "HOME" to "/root",
         "USER" to "root",
         "TERM" to "xterm-256color",
         "LANG" to "C.UTF-8",
         "PATH" to "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "LD_LIBRARY_PATH" to context.applicationInfo.nativeLibraryDir,
         "PROOT_TMP_DIR" to paths.downloads.absolutePath,
         "PROOT_NO_SECCOMP" to "1",
     )
@@ -55,7 +56,7 @@ object ProotLauncher {
         guestCommand: List<String>,
     ): Process {
         val pb = ProcessBuilder(command(context, paths, guestCommand))
-        pb.environment().putAll(environment(paths))
+        pb.environment().putAll(environment(context, paths))
         pb.redirectErrorStream(true)
         return pb.start()
     }
