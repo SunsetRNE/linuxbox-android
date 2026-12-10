@@ -87,6 +87,10 @@ sudo chroot "$ROOTFS" /bin/bash -lc '
   chmod 700 /root
 '
 
+echo "==> unmounting pseudo filesystems before packing"
+cleanup
+trap - EXIT
+
 echo "==> cleanup"
 sudo chroot "$ROOTFS" /bin/bash -lc 'apt-get clean; rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /root/.npm/_cacache /root/.cache'
 sudo rm -rf "$ROOTFS/run/*" "$ROOTFS/tmp/*" 2>/dev/null || true
