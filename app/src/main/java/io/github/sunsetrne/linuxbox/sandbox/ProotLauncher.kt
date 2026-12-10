@@ -44,7 +44,7 @@ object ProotLauncher {
         "USER" to "root",
         "TERM" to "xterm-256color",
         "LANG" to "C.UTF-8",
-        "PATH" to "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "PATH" to "/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
         "LD_LIBRARY_PATH" to context.applicationInfo.nativeLibraryDir,
         "PROOT_TMP_DIR" to paths.downloads.absolutePath,
         "PROOT_NO_SECCOMP" to "1",

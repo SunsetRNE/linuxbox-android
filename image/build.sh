@@ -82,8 +82,10 @@ sudo chroot "$ROOTFS" /bin/bash -lc "
 
 echo "==> guest defaults"
 sudo chroot "$ROOTFS" /bin/bash -lc '
-  mkdir -p /root/.config
-  printf "export LANG=C.UTF-8\nexport XDG_RUNTIME_DIR=/tmp/runtime-root\n" > /root/.bashrc
+  mkdir -p /root/.config /etc/profile.d
+  printf "export LANG=C.UTF-8\nexport XDG_RUNTIME_DIR=/tmp/runtime-root\nexport PATH=/root/.local/bin:\$PATH\n" > /root/.bashrc
+  printf "export PATH=/root/.local/bin:\$PATH\n" > /etc/profile.d/linuxbox.sh
+  chmod 644 /etc/profile.d/linuxbox.sh
   chmod 700 /root
 '
 
