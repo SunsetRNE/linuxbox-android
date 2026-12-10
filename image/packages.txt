@@ -8,6 +8,7 @@ xterm
 x11-utils
 xvfb
 x11vnc
+xauth
 dbus-x11
 xdg-utils
 
@@ -17,6 +18,7 @@ fcitx5-chinese-addons
 fonts-noto-cjk
 
 # Audio
+pulseaudio
 pulseaudio-utils
 
 # Developer toolchain (dsh/mcode are installed by the user, their prerequisites are not)
