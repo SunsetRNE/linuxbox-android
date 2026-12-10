@@ -3,10 +3,15 @@
     <string name="app_name">LinuxBox</string>
     <string name="status_template">镜像版本: %1$s\nproot: %2$s</string>
     <string name="status_not_installed">未安装</string>
+    <string name="btn_install">下载并安装镜像</string>
     <string name="btn_terminal">打开终端</string>
     <string name="btn_service">启动沙盒服务</string>
     <string name="terminal_hint">输入命令，例如 node -v</string>
     <string name="run">运行</string>
+    <string name="install_fetching">正在获取版本清单…</string>
+    <string name="install_progress">下载中 %1$d MB / %2$d MB</string>
+    <string name="install_done">已安装镜像 %1$s</string>
+    <string name="install_failed">安装失败: %1$s</string>
     <string name="service_channel_name">沙盒运行中</string>
     <string name="service_title">LinuxBox 沙盒</string>
     <string name="service_text">Linux 用户空间正在后台运行</string>

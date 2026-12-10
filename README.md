@@ -59,3 +59,20 @@ and are not committed.
 
 App code: MIT (see LICENSE). Third-party binaries run as separate programs and keep
 their own licenses (see THIRD_PARTY.md).
+
+## Image verification
+
+Release images are signed with minisign. The public key ships in
+`app/src/main/assets/minisign.pub`:
+
+```
+RWQ1oRZrAE/TAhUgvAyoJB5b2z10ZDIO1lq1Ve/BvcWZGfRfiHcFrIqq
+```
+
+Check a downloaded manifest before trusting an image:
+
+```bash
+minisign -Vm manifest.json -P RWQ1oRZrAE/TAhUgvAyoJB5b2z10ZDIO1lq1Ve/BvcWZGfRfiHcFrIqq
+```
+
+The signature is published next to the manifest as `manifest.json.minisig`.
