@@ -97,9 +97,11 @@ echo "==> cleanup"
 sudo chroot "$ROOTFS" /bin/bash -lc 'apt-get clean; rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* /root/.npm/_cacache /root/.cache'
 sudo rm -rf "$ROOTFS/run/*" "$ROOTFS/tmp/*" 2>/dev/null || true
 
-VERSION="$(date -u +%Y.%m.%d)-r${IMAGE_REVISION}"
+# The release tag is the identity of an image build: it must be unique per build,
+# otherwise two images share a version and the app cannot tell them apart.
+TAG="${IMAGE_TAG:-image-$(date -u +%Y.%m.%d)-r${IMAGE_REVISION}}"
+VERSION="${TAG#image-}"
 NAME="${IMAGE_NAME}-${VERSION}.tar.zst"
-TAG="${IMAGE_TAG:-image-${VERSION}}"
 echo "==> packing $NAME"
 sudo tar -C "$ROOTFS" -cf - . | zstd -19 -T0 -o "$OUT/$NAME"
 SHA="$(sha256sum "$OUT/$NAME" | cut -d' ' -f1)"
@@ -110,7 +112,8 @@ cat > "$OUT/manifest.json" <<EOF
   "version": "${VERSION}",
   "url": "https://github.com/SunsetRNE/linuxbox-android/releases/download/${TAG}/${NAME}",
   "sha256": "${SHA}",
-  "size": ${SIZE}
+  "size": ${SIZE},
+  "mirrors": []
 }
 EOF
 
