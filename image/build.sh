@@ -117,5 +117,11 @@ cat > "$OUT/manifest.json" <<EOF
 }
 EOF
 
+# build.sh runs under sudo; hand the artifacts back so later CI steps (signing,
+# uploading) can read and write them as the runner user.
+if [ -n "${SUDO_UID:-}" ]; then
+  sudo chown -R "${SUDO_UID}:${SUDO_GID}" "$OUT"
+fi
+
 echo "$SHA  $NAME"
 echo "image built: $OUT/$NAME (tag: $TAG)"
