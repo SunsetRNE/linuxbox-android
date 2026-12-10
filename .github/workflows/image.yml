@@ -16,9 +16,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Resolve release tag
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="image-$(date -u +%Y%m%d)-$(echo "${GITHUB_SHA}" | cut -c1-7)"
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "release tag: $TAG"
+
       - name: Build image
         env:
-          IMAGE_TAG: ${{ github.ref_name }}
+          IMAGE_TAG: ${{ env.TAG }}
         run: sudo -E bash image/build.sh
 
       - name: Sign manifest
@@ -43,7 +54,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF_NAME:-image-dev}"
           gh release create "$TAG" image/out/*.tar.zst image/out/manifest.json \
             --title "$TAG" \
             --notes "Rootfs image built from $GITHUB_SHA"

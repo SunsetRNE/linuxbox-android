@@ -23,9 +23,21 @@ echo "==> debootstrap $UBUNTU_SUITE ($ARCH)"
 INCLUDE="$(grep -v '^#' "$HERE/packages.txt" | grep -v '^$' | paste -sd, -)"
 sudo mmdebstrap \
   --variant=apt \
+  --components=main,universe \
   --arch="$ARCH" \
   --include="$INCLUDE" \
   "$UBUNTU_SUITE" "$ROOTFS" "$UBUNTU_MIRROR"
+
+echo "==> mounting pseudo filesystems for chroot steps"
+sudo mount -t proc proc "$ROOTFS/proc"
+sudo mount --bind /dev "$ROOTFS/dev"
+sudo mount --bind /sys "$ROOTFS/sys"
+cleanup() {
+  sudo umount "$ROOTFS/sys" 2>/dev/null || true
+  sudo umount "$ROOTFS/dev" 2>/dev/null || true
+  sudo umount "$ROOTFS/proc" 2>/dev/null || true
+}
+trap cleanup EXIT
 
 echo "==> base configuration"
 sudo tee "$ROOTFS/etc/hostname" >/dev/null <<<'linuxbox'
