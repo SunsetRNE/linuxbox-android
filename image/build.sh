@@ -64,10 +64,14 @@ curl -fsSL -o "$STAGE/$NODE_TARBALL" \
   "https://nodejs.org/dist/v${NODE_VERSION}/${NODE_TARBALL}"
 sudo tar -xJf "$STAGE/$NODE_TARBALL" -C "$ROOTFS/opt"
 sudo mv "$ROOTFS/opt/node-v${NODE_VERSION}-linux-arm64" "$ROOTFS/opt/node"
-sudo ln -sf /opt/node/bin/node /usr/local/bin/node 2>/dev/null || sudo chroot "$ROOTFS" ln -sf /opt/node/bin/node /usr/local/bin/node
-sudo chroot "$ROOTFS" ln -sf /opt/node/bin/npm /usr/local/bin/npm
-sudo chroot "$ROOTFS" ln -sf /opt/node/bin/npx /usr/local/bin/npx
-sudo chroot "$ROOTFS" /opt/node/bin/npm install -g "npm@${NPM_VERSION}"
+sudo mkdir -p "$ROOTFS/usr/local/bin"
+for bin in node npm npx; do
+  sudo ln -sf "/opt/node/bin/$bin" "$ROOTFS/usr/local/bin/$bin"
+done
+# npm is a `#!/usr/bin/env node` script: the chroot needs node on PATH.
+sudo chroot "$ROOTFS" env \
+  PATH=/opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+  /opt/node/bin/npm install -g "npm@${NPM_VERSION}"
 
 echo "==> Python $PYTHON_VERSION via uv"
 sudo chroot "$ROOTFS" /bin/bash -lc "
